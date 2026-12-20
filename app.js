@@ -2,11 +2,13 @@ import * as THREE from 'https://esm.sh/three@0.170.0';
 import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x090d16);
-scene.fog = new THREE.FogExp2(0x090d16, 0.045);
+scene.background = new THREE.Color(0x070b14);
+scene.fog = new THREE.FogExp2(0x070b14, 0.04);
 
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0.35, 0.72, 4.35);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 100);
+const defaultCamPos = new THREE.Vector3(0.55, 0.85, 4.15);
+const defaultTarget = new THREE.Vector3(0, 0.15, 0.12);
+camera.position.copy(defaultCamPos);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -14,150 +16,135 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.15;
 document.body.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.target.set(0, 0.28, 0.1);
-controls.minDistance = 2.2;
-controls.maxDistance = 8.5;
+controls.target.copy(defaultTarget);
+controls.minDistance = 2.0;
+controls.maxDistance = 8.0;
 
-// --- Environment reflection ปลอมแบบนุ่มๆ ให้ผิว/หัวใจมีไฮไลต์ ---
+// --- Environment สตูดิโอแบบนุ่ม ให้ผิวและหัวใจมีมิติ ---
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
 envScene.add(new THREE.Mesh(
-  new THREE.SphereGeometry(10, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.BackSide })
+  new THREE.SphereGeometry(12, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.BackSide })
 ));
-const keyPanel = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshBasicMaterial({ color: 0xfff7ed, side: THREE.DoubleSide }));
-keyPanel.position.set(5, 6, 6);
-keyPanel.lookAt(0, 0, 0);
-envScene.add(keyPanel);
-const rimPanel = new THREE.Mesh(new THREE.PlaneGeometry(7, 4), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
-rimPanel.position.set(-6, 3, -4);
-rimPanel.lookAt(0, 0, 0);
-envScene.add(rimPanel);
+const softKey = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), new THREE.MeshBasicMaterial({ color: 0xfff7ed, side: THREE.DoubleSide }));
+softKey.position.set(5, 6, 6);
+softKey.lookAt(0, 0, 0);
+envScene.add(softKey);
+const coolRim = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
+coolRim.position.set(-6, 3, -4);
+coolRim.lookAt(0, 0, 0);
+envScene.add(coolRim);
 scene.environment = pmrem.fromScene(envScene, 0.04).texture;
 
-// --- แสงหลัก + แสงขอบ + แสงใต้ ---
-scene.add(new THREE.HemisphereLight(0xf8fafc, 0x0f172a, 0.85));
+// --- แสงหลัก + แสงขอบ + พื้นรับเงา ---
+scene.add(new THREE.HemisphereLight(0xf8fafc, 0x0f172a, 0.8));
 
-const keyLight = new THREE.DirectionalLight(0xfff1e6, 2.4);
-keyLight.position.set(3.5, 5.2, 5.5);
+const keyLight = new THREE.DirectionalLight(0xfff1e6, 2.5);
+keyLight.position.set(3.8, 5.5, 5.2);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
-keyLight.shadow.camera.near = 1;
-keyLight.shadow.camera.far = 18;
-keyLight.shadow.camera.left = -3.5;
-keyLight.shadow.camera.right = 3.5;
-keyLight.shadow.camera.top = 3.5;
-keyLight.shadow.camera.bottom = -3.5;
 keyLight.shadow.bias = -0.0005;
 scene.add(keyLight);
 
-const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.1);
+const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.15);
 rimLight.position.set(-4.5, 2.5, -3.5);
 scene.add(rimLight);
 
-// --- พื้นรองรับเงา ---
 const floor = new THREE.Mesh(
   new THREE.CircleGeometry(7, 48),
-  new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.9, metalness: 0.05 })
+  new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.92 })
 );
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -1.55;
 floor.receiveShadow = true;
 scene.add(floor);
 
-// --- วัสดุผิวคน / เสื้อ / ซี่โครง / หัวใจ ---
+// --- วัสดุ ---
 const skinMat = new THREE.MeshPhysicalMaterial({
-  color: 0xe8b48c,
-  roughness: 0.56,
+  color: 0xe6b089,
+  roughness: 0.54,
   metalness: 0.02,
-  clearcoat: 0.12,
-  clearcoatRoughness: 0.65,
-});
-
-const shirtMat = new THREE.MeshPhysicalMaterial({
-  color: 0xdbeafe,
-  roughness: 0.88,
-  metalness: 0,
-  transparent: true,
-  opacity: 0.22,
-  depthWrite: false,
+  clearcoat: 0.14,
+  clearcoatRoughness: 0.62,
 });
 
 const boneMat = new THREE.MeshStandardMaterial({
   color: 0xf1f5f9,
-  roughness: 0.45,
+  roughness: 0.42,
   transparent: true,
   opacity: 0.48,
 });
 
-// --- 1. ลำตัวคนแบบโค้งออร์แกนิก (Lathe + ไหล่ + คอ + หัว) ---
+const shirtMat = new THREE.MeshPhysicalMaterial({
+  color: 0xe2e8f0,
+  roughness: 0.88,
+  transparent: true,
+  opacity: 0.18,
+  depthWrite: false,
+});
+
+// --- 1. ลำตัวคนแบบโค้งออร์แกนิก (Lathe + หน้าอก + ไหล่ + คอ + หัว + ซี่โครง) ---
 const bodyGroup = new THREE.Group();
 
 const torsoPoints = [
   new THREE.Vector2(0.01, -1.25),
   new THREE.Vector2(0.62, -1.12),
   new THREE.Vector2(0.58, -0.58),
-  new THREE.Vector2(0.74, -0.05),
-  new THREE.Vector2(0.84, 0.48),
+  new THREE.Vector2(0.75, -0.05),
+  new THREE.Vector2(0.86, 0.48),
   new THREE.Vector2(0.72, 0.88),
   new THREE.Vector2(0.28, 1.02),
   new THREE.Vector2(0.01, 1.05),
 ];
-const torsoGeo = new THREE.LatheGeometry(torsoPoints, 48);
-const torso = new THREE.Mesh(torsoGeo, skinMat);
+const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPoints, 48), skinMat);
 torso.scale.set(1.06, 1, 0.58);
 torso.castShadow = true;
 torso.receiveShadow = true;
 bodyGroup.add(torso);
 
-// หน้าอกสองข้างแบบนูนเบาๆ
 for (const side of [-1, 1]) {
-  const pec = new THREE.Mesh(new THREE.SphereGeometry(0.36, 28, 24), skinMat);
-  pec.scale.set(1.12, 0.82, 0.62);
-  pec.position.set(side * 0.34, 0.32, 0.34);
+  const pec = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 20), skinMat);
+  pec.scale.set(1.12, 0.8, 0.6);
+  pec.position.set(side * 0.34, 0.34, 0.34);
   pec.castShadow = true;
   bodyGroup.add(pec);
-}
 
-// ไหล่ + แขนท่อนบน
-for (const side of [-1, 1]) {
-  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.29, 24, 24), skinMat);
+  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.29, 22, 20), skinMat);
   shoulder.scale.set(1.15, 0.95, 0.95);
   shoulder.position.set(side * 0.86, 0.72, 0.02);
   shoulder.castShadow = true;
   bodyGroup.add(shoulder);
 
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 1.15, 20), skinMat);
-  arm.position.set(side * 1.04, 0.14, 0.02);
-  arm.rotation.z = side * 0.16;
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 1.12, 18), skinMat);
+  arm.position.set(side * 1.03, 0.15, 0.02);
+  arm.rotation.z = side * 0.15;
   arm.castShadow = true;
   bodyGroup.add(arm);
 }
 
-// คอ + หัว + รายละเอียดใบหน้า
-const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 0.36, 24), skinMat);
-neck.position.set(0, 1.08, -0.02);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.34, 20), skinMat);
+neck.position.set(0, 1.06, -0.02);
 neck.castShadow = true;
 bodyGroup.add(neck);
 
 const headGroup = new THREE.Group();
-headGroup.position.set(0, 1.56, 0.04);
+headGroup.position.set(0, 1.54, 0.04);
 
-const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.36, 32, 32), skinMat);
+const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.36, 30, 28), skinMat);
 cranium.scale.set(0.88, 1.14, 0.98);
 cranium.castShadow = true;
 headGroup.add(cranium);
 
-const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.17, 0.34, 24), skinMat);
+const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.17, 0.34, 22), skinMat);
 jaw.scale.set(0.95, 1, 0.88);
 jaw.position.set(0, -0.22, 0.04);
-jaw.castShadow = true;
 headGroup.add(jaw);
 
 const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.15, 12), skinMat);
@@ -165,54 +152,53 @@ nose.rotation.x = Math.PI * 0.42;
 nose.position.set(0, -0.02, 0.36);
 headGroup.add(nose);
 
-const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.82 });
-const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.375, 28, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-hairCap.scale.set(0.9, 1.12, 1.0);
-hairCap.position.set(0, 0.03, -0.03);
-hairCap.rotation.x = -0.18;
-headGroup.add(hairCap);
+const hair = new THREE.Mesh(
+  new THREE.SphereGeometry(0.375, 28, 24, 0, Math.PI * 2, 0, Math.PI * 0.58),
+  new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.82 })
+);
+hair.scale.set(0.9, 1.12, 1.0);
+hair.position.set(0, 0.03, -0.03);
+hair.rotation.x = -0.18;
+headGroup.add(hair);
 
 bodyGroup.add(headGroup);
 
-// ซี่โครงจำลองบางๆ ตรงช่วงอก
 for (let i = 0; i < 4; i++) {
-  const y = 0.45 - i * 0.17;
+  const y = 0.44 - i * 0.16;
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.56, y, -0.12),
-    new THREE.Vector3(-0.48, y - 0.04, 0.34),
-    new THREE.Vector3(0, y - 0.08, 0.45),
-    new THREE.Vector3(0.48, y - 0.04, 0.34),
-    new THREE.Vector3(0.56, y, -0.12),
+    new THREE.Vector3(-0.54, y, -0.12),
+    new THREE.Vector3(-0.46, y - 0.04, 0.33),
+    new THREE.Vector3(0, y - 0.07, 0.44),
+    new THREE.Vector3(0.46, y - 0.04, 0.33),
+    new THREE.Vector3(0.54, y, -0.12),
   ]);
-  const rib = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.028, 10, false), boneMat);
-  bodyGroup.add(rib);
+  bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.026, 10, false), boneMat));
 }
 
-// เสื้อบางโปร่งเห็นด้านใน
-const chestShirt = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.63, 1.48, 32, 1, true), shirtMat);
+const chestShirt = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.63, 1.48, 32, 1, true), shirtMat);
 chestShirt.scale.set(1.07, 1, 0.6);
 chestShirt.position.y = -0.22;
 bodyGroup.add(chestShirt);
 
 scene.add(bodyGroup);
 
-// --- 2. หัวใจ 3D สมจริงขึ้น (ตัวหัวใจ + เอออร์ตา + วงแหวนเป้า) ---
+// --- 2. หัวใจ 3D + เอออร์ตา + วงแหวนเป้า ---
 const heartGroup = new THREE.Group();
 
-const heartShape = new THREE.Shape();
-heartShape.moveTo(0, 0.16);
-heartShape.bezierCurveTo(0, 0.34, -0.28, 0.38, -0.28, 0.13);
-heartShape.bezierCurveTo(-0.28, -0.08, 0, -0.22, 0, -0.38);
-heartShape.bezierCurveTo(0, -0.22, 0.28, -0.08, 0.28, 0.13);
-heartShape.bezierCurveTo(0.28, 0.38, 0, 0.34, 0, 0.16);
+const shape = new THREE.Shape();
+shape.moveTo(0, 0.16);
+shape.bezierCurveTo(0, 0.34, -0.28, 0.38, -0.28, 0.13);
+shape.bezierCurveTo(-0.28, -0.08, 0, -0.22, 0, -0.38);
+shape.bezierCurveTo(0, -0.22, 0.28, -0.08, 0.28, 0.13);
+shape.bezierCurveTo(0.28, 0.38, 0, 0.34, 0, 0.16);
 
-const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+const heartGeo = new THREE.ExtrudeGeometry(shape, {
   depth: 0.18,
   bevelEnabled: true,
-  bevelSegments: 6,
+  bevelSegments: 5,
   steps: 2,
-  bevelSize: 0.055,
-  bevelThickness: 0.055,
+  bevelSize: 0.05,
+  bevelThickness: 0.05,
 });
 heartGeo.center();
 
@@ -221,30 +207,30 @@ const heartMat = new THREE.MeshPhysicalMaterial({
   emissive: 0x450a0a,
   roughness: 0.28,
   metalness: 0.04,
-  clearcoat: 0.55,
-  clearcoatRoughness: 0.22,
+  clearcoat: 0.58,
+  clearcoatRoughness: 0.2,
 });
 const heartMesh = new THREE.Mesh(heartGeo, heartMat);
 heartMesh.castShadow = true;
 heartGroup.add(heartMesh);
 
-// เส้นเลือดแดงใหญ่ (Aorta) ด้านบน
-const aortaMat = new THREE.MeshPhysicalMaterial({ color: 0x991b1b, roughness: 0.32, clearcoat: 0.4 });
 const aortaCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-0.04, 0.16, 0),
   new THREE.Vector3(-0.06, 0.36, 0.02),
   new THREE.Vector3(0.08, 0.43, -0.02),
   new THREE.Vector3(0.16, 0.26, -0.04),
 ]);
-const aorta = new THREE.Mesh(new THREE.TubeGeometry(aortaCurve, 20, 0.055, 12, false), aortaMat);
+const aorta = new THREE.Mesh(
+  new THREE.TubeGeometry(aortaCurve, 20, 0.055, 12, false),
+  new THREE.MeshPhysicalMaterial({ color: 0x991b1b, roughness: 0.32, clearcoat: 0.4 })
+);
 heartGroup.add(aorta);
 
-// วงแหวนเป้าซ้อนรอบหัวใจ
 const targetRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.42, 0.49, 48),
-  new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+  new THREE.RingGeometry(0.41, 0.48, 48),
+  new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide })
 );
-targetRing.position.z = 0.22;
+targetRing.position.z = 0.21;
 heartGroup.add(targetRing);
 
 const targetPos = new THREE.Vector3(0.04, -0.02, 0.58);
@@ -253,45 +239,70 @@ scene.add(heartGroup);
 
 // --- 3. มือ 2 ข้างซ้อนกันแบบมีส้นมือ + นิ้ว + ข้อมือ ---
 const handGroup = new THREE.Group();
-const handMatA = new THREE.MeshPhysicalMaterial({ color: 0xe6b18a, roughness: 0.58, clearcoat: 0.1 });
-const handMatB = new THREE.MeshPhysicalMaterial({ color: 0xd49a70, roughness: 0.6, clearcoat: 0.1 });
+const handMatA = new THREE.MeshPhysicalMaterial({ color: 0xe6b18a, roughness: 0.56, clearcoat: 0.1 });
+const handMatB = new THREE.MeshPhysicalMaterial({ color: 0xd49a70, roughness: 0.58, clearcoat: 0.1 });
 
-function buildHand(material) {
+function buildHand(mat) {
   const g = new THREE.Group();
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.09), material);
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.09), mat);
   palm.castShadow = true;
   g.add(palm);
 
-  const heel = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 16), material);
+  const heel = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), mat);
   heel.scale.set(1.1, 0.95, 0.65);
   heel.position.set(0.18, 0, 0);
-  heel.castShadow = true;
   g.add(heel);
 
-  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.26, 16), material);
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.25, 16), mat);
   wrist.rotation.z = Math.PI / 2;
-  wrist.position.set(0.34, 0, 0);
+  wrist.position.set(0.33, 0, 0);
   wrist.castShadow = true;
   g.add(wrist);
 
-  const fingerLengths = [0.2, 0.23, 0.21, 0.17];
-  fingerLengths.forEach((len, idx) => {
+  const lengths = [0.2, 0.23, 0.21, 0.17];
+  lengths.forEach((len, idx) => {
     const y = 0.082 - idx * 0.055;
-    const prox = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, len * 0.6, 12), material);
+    const prox = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, len * 0.6, 12), mat);
     prox.rotation.z = Math.PI / 2;
     prox.position.set(-0.22 - len * 0.25, y, 0);
     prox.castShadow = true;
     g.add(prox);
 
-    const dist = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.027, len * 0.48, 12), material);
+    const dist = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.027, len * 0.48, 12), mat);
     dist.rotation.z = Math.PI / 2;
     dist.position.set(-0.26 - len * 0.68, y, -0.025);
     dist.rotation.y = 0.28;
-    dist.castShadow = true;
     g.add(dist);
   });
+  return g;
+}
 
-  const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.16, 12), material);
-  thumb.rotation.z = Math.PI / 3;
-  thumb.position.set(-0.08, -0.14, 0.05);
-  g.a
+handGroup.add(buildHand(handMatA));
+const topHand = buildHand(handMatB);
+topHand.position.set(0.03, 0.03, 0.12);
+topHand.rotation.z = 0.24;
+handGroup.add(topHand);
+
+const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.35), new THREE.MeshBasicMaterial({ visible: false }));
+handGroup.add(proxy);
+
+const handStart = new THREE.Vector3(1.48, 0.18, 0.78);
+handGroup.position.copy(handStart);
+scene.add(handGroup);
+
+// --- Logic ลากมือ + ปั๊ม + นับครั้ง + BPM ---
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.78);
+
+let dragging = false;
+let aligned = false;
+let count = 0;
+let lastClick = 0;
+let pulseTimer = 0;
+
+const posEl = document.getElementById('posStatus');
+const countEl = document.getElementById('count');
+const bpmEl = document.getElementById('bpm');
+
+function setPoin
