@@ -1,1 +1,26 @@
-index.html
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPR 3D Simulator</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #0f172a; color: #fff; overflow: hidden; touch-action: none; }
+    #hud {
+      position: fixed; top: 12px; left: 12px; z-index: 10;
+      background: rgba(15, 23, 42, 0.85); padding: 12px 16px; border-radius: 10px;
+      line-height: 1.6; font-size: 14px;
+    }
+    .ok { color: #4ade80; }
+    .warn { color: #facc15; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div><strong>วิธีเล่น:</strong> ลากกล่องส้ม (มือ) ไปที่วงเขียว (หน้าอก) แล้วคลิก/กดย้ำ</div>
+    <div>สถานะมือ: <span id="posStatus" class="warn">ยังไม่ตรงจุด</span></div>
+    <div>จำนวนครั้ง: <span id="count">0</span> | จังหวะ: <span id="bpm">0</span> BPM</div>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
